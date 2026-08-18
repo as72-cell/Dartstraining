@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Darts Training</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--blue:#2563eb;--green:#15803d;--red:#b91c1c;--line:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:78px}
+header{background:#111827;color:#fff;padding:17px 16px calc(15px + env(safe-area-inset-top));position:sticky;top:0;z-index:10}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#cbd5e1;font-size:12px}
+main{max-width:760px;margin:auto;padding:13px}.screen{display:none}.screen.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000a}
+h2{font-size:18px;margin:2px 0 10px}h3{font-size:15px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.4}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+input,select{width:100%;padding:9px;border:1px solid #d1d5db;border-radius:9px;background:#fff;font-size:16px}
+button{font:inherit}.primary{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700}.secondary{background:#eef2ff;color:#1d4ed8;border:0;border-radius:10px;padding:10px 13px;font-weight:700}.danger{background:#fee2e2;color:var(--red);border:0;border-radius:10px;padding:10px 13px;font-weight:700}
+.exercise{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:11px;margin:7px 0}.exercise small{display:block;color:var(--muted);margin-top:3px}
+.kpi{font-size:23px;font-weight:800}.kpi small{display:block;font-size:11px;color:var(--muted);font-weight:500}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left}th{color:var(--muted)}
+.notice{background:#eff6ff;color:#1e40af;border-radius:10px;padding:11px;font-size:13px}.success{background:#ecfdf5;color:#166534}.bar{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--blue)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;border:0;background:none;padding:9px 2px 8px;color:var(--muted);font-size:11px}nav button.active{color:var(--blue);font-weight:800}
+</style>
+</head>
+<body>
+<header><h1>🎯 Darts Training</h1><p>8 Wochen · 45–50 Average · 501 Master Out</p></header>
+<main>
+<section id="today" class="screen active">
+<div class="card"><h2>Dein heutiges Training</h2><div class="grid2">
+<div><label>Woche</label><select id="weekSelect" onchange="renderToday()"></select></div>
+<div><label>Trainingstag</label><select id="daySelect" onchange="renderToday()"><option value="1">1 · Scoring</option><option value="2">2 · Master Out</option><option value="3">3 · Match</option></select></div>
+</div></div>
+<div id="todayExercises"></div>
+<div class="card"><h2>Fortschritt</h2><div class="grid3">
+<div><div class="kpi" id="kAvg">–</div><small>501 Average</small></div>
+<div><div class="kpi" id="k60">–</div><small>60+ Quote</small></div>
+<div><div class="kpi" id="kCo">–</div><small>Checkout</small></div>
+</div></div>
+</section>
+
+<section id="log" class="screen"><div class="card"><h2 id="logTitle"></h2><div id="form"></div></div></section>
+<section id="stats" class="screen"><div id="stats"></div></section>
+<section id="settings" class="screen">
+<div class="card"><h2>Daten</h2><p class="muted">Die Trainingsdaten werden lokal im Browser gespeichert.</p>
+<div class="row"><button class="secondary" onclick="exportJSON()">Daten exportieren</button><button class="secondary" onclick="importJSON()">Daten importieren</button><button class="danger" onclick="clearAll()">Alles löschen</button></div></div>
+<div class="card"><h2>Installieren</h2><p class="muted">Im Safari-Menü „Teilen“ → „Zum Home-Bildschirm“ wählen. Dann lässt sich die App wie eine normale App starten.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" onclick="go('today',this)">🏠<br>Heute</button>
+<button onclick="go('stats',this)">📊<br>Statistik</button>
+<button onclick="go('settings',this)">⚙️<br>Einstellungen</button>
+</nav>
+
+<script>
+const weeks=[
+{1:["Einwerfen 10 Min.","T20-Serie","60+-Spiel","T20/T19-Wechsel","Freie Scoringrunde"],2:["Einwerfen 10 Min.","Doppelrunde","Finishes 61–80","Finishes 81–100","121-Spiel","Pressure Game"],3:["Kurzes Einwerfen","501 Master Out – 10 Legs"]},
+{1:["Einwerfen 10 Min.","T20-Serie","60+-Spiel","T20/T19-Wechsel","Freie Scoringrunde"],2:["Doppelrunde","Finishes 61–100","121-Spiel","Pressure Game"],3:["Kurzes Einwerfen","501 Master Out – 10 Legs"]},
+{1:["Einwerfen 10 Min.","T20/T19-Wechsel","60+-Spiel","T20-Serie"],2:["Doppelrunde","Finishes 61–100","121-Spiel","Pressure Game"],3:["Kurzes Einwerfen","501 Best of 7"]},
+{1:["Einwerfen 10 Min.","T20-Serie","60+-Spiel","T20/T19-Wechsel","Pressure Game"],2:["Doppelrunde","Finishes 41–100","121-Spiel","Pressure Game"],3:["Kurzes Einwerfen","501 Best of 7"]},
+{1:["Einwerfen 10 Min.","60+-Spiel","Freie Scoringrunde","Pressure Game"],2:["Doppelrunde","Finishes 70–100","121-Spiel"],3:["Kurzes Einwerfen","3 × Best of 5"]},
+{1:["Einwerfen 10 Min.","T20-Serie","Freie Scoringrunde","60+-Spiel"],2:["Doppelrunde","Finishes 61–100","121-Spiel","Pressure Game"],3:["Kurzes Einwerfen","3 × Best of 5"]},
+{1:["Kurzes Einwerfen","60+-Spiel","Pressure Game"],2:["Doppelrunde","Finishes 41–100","121-Spiel"],3:["Ligaabend","3 × Best of 5"]},
+{1:["Kurzes Einwerfen","T20-Serie","Freie Scoringrunde"],2:["Kurze Doppelrunde","Kurze Finishes","Pressure Game"],3:["Ligaabend","3 × Best of 5"]}
+];
+const exMap={
+"T20-Serie":"t20","60+-Spiel":"sixty","T20/T19-Wechsel":"switch","Freie Scoringrunde":"free","Doppelrunde":"doubles",
+"Finishes 61–80":"fin","Finishes 61–100":"fin","Finishes 41–100":"fin","Finishes 70–100":"fin","Kurze Finishes":"fin",
+"121-Spiel":"121","Pressure Game":"pressure","501 Master Out – 10 Legs":"match","501 Best of 7":"match","3 × Best of 5":"match","Ligaabend":"match"
+};
+let data=JSON.parse(localStorage.getItem("dartsTrainingV2")||"[]");
+const $=id=>document.getElementById(id);
+for(let i=1;i<=8;i++)$("weekSelect").insertAdjacentHTML("beforeend",`<option value="${i}">${i}</option>`);
+function save(){localStorage.setItem("dartsTrainingV2",JSON.stringify(data));}
+function go(id,btn){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");if(id==="stats")renderStats();if(id==="today")renderToday();}
+function meta(){return `<div class="grid2"><div><label>Datum</label><input id="date" type="date" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Woche</label><input id="w" type="number" min="1" max="8" value="${$("weekSelect").value}"></div></div><div style="height:8px"></div>`}
+function renderToday(){
+ const w=+$("weekSelect").value,d=+$("daySelect").value, list=weeks[w-1][d];
+ $("todayExercises").innerHTML=`<div class="card"><h3>Plan für heute</h3>${list.map(n=>`<div class="exercise"><div><b>${n}</b><small>${desc(n)}</small></div><button class="primary" onclick="openEx('${exMap[n]}','${n}')">Start</button></div>`).join("")}</div>`;
+ updateKpis();
+}
+function desc(n){return ({'T20-Serie':'20 × 3 Darts, jede Aufnahme dokumentieren','60+-Spiel':'20 × 3 Darts, 60+ zählt als Treffer','T20/T19-Wechsel':'10 Aufnahmen, Ziel bewusst wechseln','Freie Scoringrunde':'10 freie Scoring-Aufnahmen','Doppelrunde':'10 Darts je Doppel','Finishes 61–80':'20 Versuche, max. 6 Darts','Finishes 61–100':'20 Versuche, max. 6 Darts','Finishes 41–100':'20 Versuche, max. 6 Darts','Finishes 70–100':'20 Versuche, max. 6 Darts','Kurze Finishes':'10–15 Finishversuche','121-Spiel':'max. 9 Darts pro Versuch','Pressure Game':'5–10 Minuten','501 Master Out – 10 Legs':'10 Legs 501 Master Out','501 Best of 7':'Best of 7','3 × Best of 5':'drei Best-of-5-Matches','Ligaabend':'drei Best-of-5-Matches'})[n]||''}
+function openEx(type,name){$("today").classList.remove("active");$("log").classList.add("active");$("logTitle").textContent=name;let f=$("form");if(type==="t20")f.innerHTML=t20();else if(type==="sixty")f.innerHTML=sixty();else if(type==="switch"||type==="free")f.innerHTML=scoreSimple(type);else if(type==="doubles")f.innerHTML=doubles();else if(type==="fin")f.innerHTML=finishes();else if(type==="121")f.innerHTML=one21();else if(type==="pressure")f.innerHTML=pressure();else f.innerHTML=match();}
+function back(){go("today",document.querySelector("nav button"))}
+function t20(){return meta()+`<table><tr><th>#</th><th>D1</th><th>D2</th><th>D3</th></tr>${Array.from({length:20},(_,i)=>`<tr><td>${i+1}</td><td><input class=t type=number></td><td><input class=t type=number></td><td><input class=t type=number></td></tr>`).join("")}</table><br><button class=primary onclick=saveT20()>Speichern</button>`}
+function saveT20(){let s=[...document.querySelectorAll(".t")].map(x=>+x.value||0);let scores=[];for(let i=0;i<60;i+=3)scores.push(s[i]+s[i+1]+s[i+2]);add("T20-Serie",{scores});}
+function sixty(){return meta()+`<p class=muted>Gesamtpunktzahl jeder Aufnahme eintragen.</p><div class=grid3>${Array.from({length:20},(_,i)=>`<input class=s60 type=number placeholder="${i+1}.">`).join("")}</div><br><button class=primary onclick=save60()>Speichern</button>`}
+function save60(){let s=[...document.querySelectorAll(".s60")].map(x=>+x.value||0);add("60+-Spiel",{scores:s,success:s.filter(x=>x>=60).length});}
+function scoreSimple(type){return meta()+`<table><tr><th>#</th><th>Ziel</th><th>Punkte</th><th>Notiz</th></tr>${Array.from({length:10},(_,i)=>`<tr><td>${i+1}</td><td>${type==="switch"?`<select class=zt><option>T20</option><option>T19</option><option>T18</option>`:`<select class=zt><option>T20</option><option>T19</option><option>T18</option><option>Bull</option>`}</select></td><td><input class=ss type=number></td><td><input></td></tr>`).join("")}</table><br><button class=primary onclick=saveSimple('${type}')>Speichern</button>`}
+function saveSimple(type){add(type==="switch"?"T20/T19-Wechsel":"Freie Scoringrunde",{scores:[...document.querySelectorAll(".ss")].map(x=>+x.value||0)});}
+function doubles(){return meta()+`<p class=muted>Je 10 Darts. Trefferzahl eintragen.</p><div class=grid3>${["D20","D16","D10","D8","D12","D18"].map(d=>`<div><label>${d}</label><input class=dbl data-d="${d}" type=number min=0 max=10 placeholder="/10"></div>`).join("")}</div><br><button class=primary onclick=saveDbl()>Speichern</button>`}
+function saveDbl(){let x={};document.querySelectorAll(".dbl").forEach(e=>x[e.dataset.d]=+e.value||0);add("Doppelrunde",{doubles:x});}
+function finishes(){return meta()+`<table><tr><th>#</th><th>Zahl</th><th>Weg</th><th>Darts</th><th>Erfolg</th></tr>${Array.from({length:20},(_,i)=>`<tr><td>${i+1}</td><td><input class=fz type=number min=41 max=100></td><td><input class=fw></td><td><input class=fd type=number max=6></td><td><select class=fo><option>Nein</option><option>Ja</option></select></td></tr>`).join("")}</table><br><button class=primary onclick=saveFin()>Speichern</button>`}
+function saveFin(){let a=[...document.querySelectorAll("#form tr")].slice(1).map(r=>{let q=r.querySelectorAll("input,select");return{z:+q[0].value||0,weg:q[1].value,d:+q[2].value||0,ok:q[3].value==="Ja"}});add("Master-Out-Finishes",{tries:a});}
+function one21(){return meta()+`<p class=muted>Start bei 121. Maximal 9 Darts. Bei Erfolg nächste Zahl erhöhen.</p><table><tr><th>#</th><th>Zahl</th><th>Weg</th><th>Darts</th><th>Erfolg</th></tr>${Array.from({length:12},(_,i)=>`<tr><td>${i+1}</td><td><input class=o21 type=number value="${121+i}"></td><td><input></td><td><input class=oD type=number max=9></td><td><select class=oO><option>Nein</option><option>Ja</option></select></td></tr>`).join("")}</table><br><button class=primary onclick=save121()>Speichern</button>`}
+function save121(){let r=[...document.querySelectorAll("#form tr")].slice(1),a=r.map(x=>{let q=x.querySelectorAll("input,select");return{z:+q[0].value||121,d:+q[2].value||0,ok:q[3].value==="Ja"}});add("121-Spiel",{tries:a});}
+function pressure(){return meta()+`<table><tr><th>#</th><th>Aufgabe</th><th>Weg</th><th>Darts</th><th>Erfolg</th><th>Gefühl 1–5</th></tr>${Array.from({length:15},(_,i)=>`<tr><td>${i+1}</td><td><input></td><td><input></td><td><input class=pd type=number></td><td><select class=po><option>Nein</option><option>Ja</option></select></td><td><input class=pf type=number min=1 max=5></td></tr>`).join("")}</table><br><button class=primary onclick=savePressure()>Speichern</button>`}
+function savePressure(){add("Pressure Game",{success:[...document.querySelectorAll(".po")].filter(x=>x.value==="Ja").length});}
+function match(){return meta()+`<table><tr><th>Leg</th><th>Darts</th><th>Avg.</th><th>First 9</th><th>100+</th><th>140+</th><th>180</th><th>Doppel V.</th><th>Doppel T.</th><th>Finish</th></tr>${Array.from({length:10},(_,i)=>`<tr><td>${i+1}</td><td><input class=md type=number></td><td><input class=ma type=number step=.1></td><td><input class=mf type=number step=.1></td><td><input type=number></td><td><input type=number></td><td><input type=number></td><td><input class=mv type=number></td><td><input class=mt type=number></td><td><input type=number></td></tr>`).join("")}</table><br><button class=primary onclick=saveMatch()>Speichern</button>`}
+function saveMatch(){let rows=[...document.querySelectorAll("#form tr")].slice(1),legs=rows.map(r=>{let q=r.querySelectorAll("input");return{d:+q[0].value||0,avg:+q[1].value||0,first:+q[2].value||0,h100:+q[3].value||0,h140:+q[4].value||0,h180:+q[5].value||0,dv:+q[6].value||0,dt:+q[7].value||0,finish:+q[8].value||0}}).filter(x=>x.d||x.avg);add("501 Master Out",{legs});}
+function add(type,obj){data.push({type,date:document.getElementById("date").value,week:document.getElementById("w").value,...obj});save();$("form").innerHTML=`<div class="notice success"><b>Gespeichert! 🎯</b><br>Dein Ergebnis wurde in der Statistik erfasst.</div><br><button class=secondary onclick=back()>Zurück zum Training</button>`;updateKpis();}
+function updateKpis(){let m=data.flatMap(x=>x.type==="501 Master Out"?x.legs:[]).filter(x=>x.avg),six=data.filter(x=>x.type==="60+-Spiel"),fin=data.filter(x=>x.type==="Master-Out-Finishes").flatMap(x=>x.tries||[]);$("kAvg").textContent=m.length?(m.reduce((a,b)=>a+b.avg,0)/m.length).toFixed(1):"–";let sc=six.flatMap(x=>x.scores||[]);$("k60").textContent=sc.length?(sc.filter(x=>x>=60).length/sc.length*100).toFixed(0)+"%":"–";$("kCo").textContent=fin.length?(fin.filter(x=>x.ok).length/fin.length*100).toFixed(0)+"%":"–";}
+function renderStats(){
+ let m=data.filter(x=>x.type==="501 Master Out").flatMap(x=>x.legs||[]), s=data.filter(x=>x.type==="T20-Serie").flatMap(x=>x.scores||[]),six=data.filter(x=>x.type==="60+-Spiel").flatMap(x=>x.scores||[]),f=data.filter(x=>x.type==="Master-Out-Finishes").flatMap(x=>x.tries||[]);
+ let avg=m.filter(x=>x.avg).map(x=>x.avg), first=m.filter(x=>x.first).map(x=>x.first), co=f.length?f.filter(x=>x.ok).length/f.length*100:0;
+ $("stats").innerHTML=`<div class=card><h2>Gesamtfortschritt</h2><div class=grid3><div><div class=kpi>${avg.length?(avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1):"–"}</div><small>Ø Average</small></div><div><div class=kpi>${first.length?(first.reduce((a,b)=>a+b,0)/first.length).toFixed(1):"–"}</div><small>Ø First 9</small></div><div><div class=kpi>${f.length?co.toFixed(0)+"%":"–"}</div><small>Master-Out</small></div></div></div>
+ <div class=card><h3>Scoring</h3><p class=muted>T20 Ø Aufnahme</p><b>${s.length?(s.reduce((a,b)=>a+b,0)/s.length).toFixed(1):"–"}</b><div class=bar><i style="width:${s.length?Math.min(100,(s.reduce((a,b)=>a+b,0)/s.length)/1.8):0}%"></i></div><p class=muted>60+ Quote: ${six.length?(six.filter(x=>x>=60).length/six.length*100).toFixed(0)+"%":"–"}</p></div>
+ <div class=card><h3>501</h3><table><tr><th>Legs</th><th>Ø Avg.</th><th>Ø First 9</th><th>100+</th><th>140+</th><th>180</th></tr><tr><td>${m.length}</td><td>${avg.length?(avg.reduce((a,b)=>a+b,0)/avg.length).toFixed(1):"–"}</td><td>${first.length?(first.reduce((a,b)=>a+b,0)/first.length).toFixed(1):"–"}</td><td>${m.reduce((a,b)=>a+b.h100,0)}</td><td>${m.reduce((a,b)=>a+b.h140,0)}</td><td>${m.reduce((a,b)=>a+b.h180,0)}</td></tr></table></div>
+ <div class=card><h3>Letzte Trainings</h3><table><tr><th>Datum</th><th>Woche</th><th>Übung</th></tr>${data.slice(-12).reverse().map(x=>`<tr><td>${x.date}</td><td>${x.week}</td><td>${x.type}</td></tr>`).join("")}</table></div>`;
+}
+function exportJSON(){let b=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="darts-training-daten.json";a.click();}
+function importJSON(){let i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=()=>{let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();renderStats();alert("Daten importiert.");}catch(e){alert("Datei konnte nicht gelesen werden.");}};r.readAsText(i.files[0])};i.click();}
+function clearAll(){if(confirm("Alle Trainingsdaten löschen?")){data=[];save();updateKpis();renderStats();}}
+renderToday();updateKpis();
+</script>
+</body></html>
